@@ -1,0 +1,4 @@
+.cache/
+/release/
+/node_modules/
+*.log

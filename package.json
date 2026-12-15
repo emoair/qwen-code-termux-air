@@ -1,0 +1,13 @@
+{
+  "name": "qwen-code-termux-air-builder",
+  "version": "0.30.1-termux.2",
+  "repository": "github:emoair/qwen-code-termux-air",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test tests/*.test.mjs tools/pty/*.test.mjs tools/updates/*.test.mjs"
+  }
+}

@@ -1,0 +1,55 @@
+name: Publish Termux Air
+
+on:
+  push:
+    tags:
+      - 'v*-termux.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22.22.2'
+          package-manager-cache: false
+      - name: Verify version and release documents
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-termux\.[0-9]+$ ]]
+          test "$GITHUB_REF_NAME" = "v$version"
+          test -s "docs/releases/$GITHUB_REF_NAME.md"
+          for doc in README.md README.en.md CHANGELOG.md "docs/releases/$GITHUB_REF_NAME.md"; do
+            grep -Fq "$version" "$doc"
+          done
+          if [ "$(npm --version)" != "10.9.7" ]; then
+            npm install -g --ignore-scripts --no-audit --no-fund npm@10.9.7
+          fi
+      - name: Build and compare with the locally tested archive
+        run: |
+          npm run build
+          (cd release && sha256sum -c "../docs/releases/$GITHUB_REF_NAME.sha256")
+      - name: Run unit, offline upgrade and model integration tests
+        run: |
+          npm test
+          node tests/e2e/upgrade.mjs
+          node tests/e2e/integrations.mjs
+          node tests/e2e/smoke.mjs
+          mkdir -p .cache/old
+          npm pack --ignore-scripts --silent --pack-destination .cache/old @mmmbuto/qwen-code-termux@0.22.2-termux
+          node tests/e2e/smoke.mjs --legacy
+      - name: Publish checked npm package and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
+            --title "Qwen Code Termux Air $GITHUB_REF_NAME" \
+            --notes-file "docs/releases/$GITHUB_REF_NAME.md" \
+            release/*.tgz release/*.tgz.sha256

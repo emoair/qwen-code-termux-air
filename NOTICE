@@ -1,0 +1,18 @@
+Qwen Code
+Copyright Alibaba Cloud (Qwen Team)
+Copyright 2026 Davide A. Guglielmi
+
+Qwen Code Termux is a porting/distribution fork of Qwen Code for Android
+ARM64 (Termux). It carries only the Android/Termux compatibility delta
+needed to package and run upstream Qwen Code on Termux. These compatibility
+patches are maintained by Davide A. Guglielmi and distributed under the
+Apache License, Version 2.0 together with the upstream Qwen Code codebase.
+
+Upstream project: https://github.com/QwenLM/qwen-code
+
+Qwen Code Termux Air is an independent, modified distribution of Qwen Code
+v0.30.1. Changes include an isolated launcher, offline update policy,
+Android shell discovery, PTY loading and optional speech notifications.
+The original Termux port is https://github.com/DioNanos/qwen-code-termux.
+The bundled @mmmbuto/node-pty-android-arm64 v1.1.2 is distributed under
+its own MIT license in vendor/node-pty-android-arm64/LICENSE.
