@@ -2,6 +2,18 @@
 
 [简体中文](arm-test.md) · [Porting and testing](porting.en.md) · [Releases](https://github.com/emoair/qwen-code-termux-air/releases)
 
+## `0.30.9-termux.1` · 2026-12-22
+
+The QEMU environment described below ran Termux Node.js 24.24.0, npm 12.2.3 and Bash. The tested archive was `qwen-code-termux-air-0.30.9-termux.1.tgz` with SHA-256 [`f6e067aa86add4042dea478f2bf4b8b913dd76583539e13bc2ad84e9e70259ce`](releases/v0.30.9-termux.1.sha256).
+
+| Check | Observed result |
+| --- | --- |
+| Upgrade | Installed the previous public release `0.30.1-termux.2` offline in an isolated npm prefix, then used its `qwen-air update` command to install the new archive. Both test settings files, the Air chat file and the original `qwen` command retained their SHA-256 hashes. |
+| Commands and diagnostics | With stale version variables set, `--version` printed `0.30.9-termux.1`. Help showed local upgrade instructions. Bare `update` requested a local archive and exited with code 1. The doctor reported `mmmbuto-android-arm64`, `tty: true` and `autoUpdate: false`. |
+| Native PTY | Bash read `from-node` from the terminal. The dimensions reported by `stty size` changed from 27 rows by 82 columns to 37 by 103. Bash printed `pty-ok` and exited normally. |
+| Model calls | Four local requests confirmed shell output, JavaScript search results and the opt-in speech tool declaration. The CLI returned `OK`, saved a new chat and preserved the legacy settings. No phone speech service was used. |
+| First launch | A separate test home triggered the bilingual import prompt. Ctrl+C exited with code 130 and left `~/.qwen-air` absent. |
+
 ## First public release · `0.30.1-termux.2`
 
 The public release passed offline upgrade, native PTY, first-launch prompt and local tool tests with Android arm64 Termux binaries under QEMU. The tested archive was `qwen-code-termux-air-0.30.1-termux.2.tgz`, with SHA-256 digest `d92c728359ac92d2a3e5cd5e768307588494917a4435e3153de9dbe7857253d1`.

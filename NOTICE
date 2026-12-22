@@ -11,7 +11,7 @@ Apache License, Version 2.0 together with the upstream Qwen Code codebase.
 Upstream project: https://github.com/QwenLM/qwen-code
 
 Qwen Code Termux Air is an independent, modified distribution of Qwen Code
-v0.30.1. Changes include an isolated launcher, offline update policy,
+v0.30.9. Changes include an isolated launcher, offline update policy,
 Android shell discovery, PTY loading and optional speech notifications.
 The original Termux port is https://github.com/DioNanos/qwen-code-termux.
 The bundled @mmmbuto/node-pty-android-arm64 v1.1.2 is distributed under

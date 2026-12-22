@@ -1,17 +1,17 @@
 diff --git a/packages/cli/src/cli.ts b/packages/cli/src/cli.ts
-index 9f4e34b..0ed0fb9 100644
+index ab6041a..1c6161c 100644
 --- a/packages/cli/src/cli.ts
 +++ b/packages/cli/src/cli.ts
-@@ -85,7 +85,7 @@ export const TOP_LEVEL_COMMANDS = [
+@@ -91,7 +91,7 @@ export const TOP_LEVEL_COMMANDS = [
    ],
    ['daemon <command>', 'Inspect and control local qwen serve daemons'],
    ['sessions <command>', 'Manage Qwen Code sessions'],
 -  ['update', 'Check for Qwen Code updates and install if available'],
-+  ['update', 'Show local Termux package update instructions'],
++  ['update', 'Install a newer local package with qwen-air update ./new-version.tgz'],
  ] as const;
 
  export const MCP_COMMANDS = [
-@@ -636,17 +636,7 @@ export async function runCliEntry(
+@@ -653,17 +653,7 @@ export async function runCliEntry(
    // carve-out, this one does not.
    clearInheritedPeerMessagingEnv();
 
@@ -31,7 +31,7 @@ index 9f4e34b..0ed0fb9 100644
    const argv = normalizeServeFastPathArgv(rawArgv);
    const route = resolveBootstrapRoute(argv);
 diff --git a/packages/cli/src/commands/command-metadata.ts b/packages/cli/src/commands/command-metadata.ts
-index 3c97af6..a56f257 100644
+index 3c97af6..65af405 100644
 --- a/packages/cli/src/commands/command-metadata.ts
 +++ b/packages/cli/src/commands/command-metadata.ts
 @@ -61,7 +61,7 @@ export const commandMetadata = {
@@ -39,7 +39,7 @@ index 3c97af6..a56f257 100644
    update: {
      command: 'update',
 -    describe: 'Check for Qwen Code updates and install if available',
-+    describe: 'Show local Termux package update instructions',
++    describe: 'Install a newer local package with qwen-air update ./new-version.tgz',
    },
    sandbox: {
      command: 'sandbox [cmd...]',
@@ -71,26 +71,8 @@ index 7ad2935..b9f8067 100644
      const [
        { loadSettings },
        { checkForUpdatesDetailed, describeUpdateCheckFailure },
-diff --git a/packages/cli/src/config/settingsSchema.ts b/packages/cli/src/config/settingsSchema.ts
-index 3b79300..9001efd 100644
---- a/packages/cli/src/config/settingsSchema.ts
-+++ b/packages/cli/src/config/settingsSchema.ts
-@@ -641,10 +641,9 @@ const SETTINGS_SCHEMA = {
-         label: 'Enable Auto Update',
-         category: 'General',
-         requiresRestart: false,
--        default: true,
--        description:
--          'Enable automatic update checks and installations on startup.',
--        showInDialog: true,
-+        default: false,
-+        description: 'Local Termux packages only.',
-+        showInDialog: false,
-       },
-       batchAutoCollect: {
-         type: 'boolean',
 diff --git a/packages/cli/src/serve/routes/daemon-update.ts b/packages/cli/src/serve/routes/daemon-update.ts
-index 35a265d..551317f 100644
+index 16ee79b..b48f549 100644
 --- a/packages/cli/src/serve/routes/daemon-update.ts
 +++ b/packages/cli/src/serve/routes/daemon-update.ts
 @@ -4,6 +4,7 @@
@@ -99,19 +81,18 @@ index 35a265d..551317f 100644
 
 +import { allowUpstreamUpdate } from '../../utils/termux-update-policy.js';
  import type { DaemonUpdateStatus } from '@qwen-code/sdk/daemon';
- import type { Application, Request, RequestHandler } from 'express';
- import { listenerIdentityOf } from '../local-control/listener-identity.js';
-@@ -109,7 +110,7 @@ function createUpdateController(deps: UpdateRouteDeps) {
+ import { getServeHost } from '@qwen-code/serve/host.js';
+ import type { Application, RequestHandler } from 'express';
+@@ -109,6 +110,7 @@ function createUpdateController(deps: UpdateRouteDeps) {
    let restartStarted = false;
 
    const enabled = async (force = false): Promise<boolean> => {
--    if (!deps.restartForUpdate || closed) return false;
-+    if (!allowUpstreamUpdate() || !deps.restartForUpdate || closed) return false;
++    if (!allowUpstreamUpdate()) return false;
+     if (!deps.restartForUpdate || !getServeHost().selfUpdate || closed)
+       return false;
      const age = Date.now() - autoUpdateCheckedAt;
-     if (
-       !force &&
 diff --git a/packages/cli/src/startup/startup-prefetch.ts b/packages/cli/src/startup/startup-prefetch.ts
-index b06454c..b84efdf 100644
+index f67d3ce..4ccd03c 100644
 --- a/packages/cli/src/startup/startup-prefetch.ts
 +++ b/packages/cli/src/startup/startup-prefetch.ts
 @@ -4,6 +4,7 @@
@@ -119,9 +100,9 @@ index b06454c..b84efdf 100644
   */
 
 +import { allowUpstreamUpdate } from '../utils/termux-update-policy.js';
- import {
-   createDebugLogger,
-   IdeClient,
+ import type { Config } from '@qwen-code/qwen-code-core';
+ import { IdeClient } from '@qwen-code/qwen-code-core/ide/ide-client.js';
+ import { initializeTelemetry } from '@qwen-code/qwen-code-core/telemetry/sdk.js';
 @@ -155,6 +156,7 @@ export function startPostRenderPrefetches(
    postRenderStarted.add(config);
 
@@ -131,7 +112,7 @@ index b06454c..b84efdf 100644
      process.env[SKIP_UPDATE_CHECK_ENV_VAR] !== 'true' &&
      !process.env[CUSTOM_SANDBOX_IMAGE_ENV_VAR]
 diff --git a/packages/cli/src/ui/commands/update-command.ts b/packages/cli/src/ui/commands/update-command.ts
-index 67c08c7..29d16c9 100644
+index 67c08c7..1f9ca4e 100644
 --- a/packages/cli/src/ui/commands/update-command.ts
 +++ b/packages/cli/src/ui/commands/update-command.ts
 @@ -4,6 +4,7 @@
@@ -147,7 +128,7 @@ index 67c08c7..29d16c9 100644
    name: 'update',
    get description() {
 -    return t('Check for Qwen Code updates and install if available');
-+    return t('Show local Termux package update instructions');
++    return t('Install a newer local package with qwen-air update ./new-version.tgz');
    },
    kind: CommandKind.BUILT_IN,
    supportedModes: ['interactive', 'non_interactive', 'acp'] as const,
@@ -183,7 +164,7 @@ index 80b9807..d4ca8ae 100644
      return;
    }
 diff --git a/packages/cli/src/ui/utils/updateCheck.ts b/packages/cli/src/ui/utils/updateCheck.ts
-index 87df310..d3d2463 100644
+index 8302c4d..1c3a7c2 100644
 --- a/packages/cli/src/ui/utils/updateCheck.ts
 +++ b/packages/cli/src/ui/utils/updateCheck.ts
 @@ -4,6 +4,7 @@
@@ -194,7 +175,7 @@ index 87df310..d3d2463 100644
  import semver from 'semver';
  import { execFile } from 'node:child_process';
  import { promisify } from 'node:util';
-@@ -303,6 +304,9 @@ function getBestAvailableUpdate(
+@@ -304,6 +305,9 @@ function getBestAvailableUpdate(
  export async function checkForUpdatesDetailed(
    fetchGlobalNpm = fetchGlobalNpmUpdateInfo,
  ): Promise<UpdateCheckResult> {
@@ -203,9 +184,9 @@ index 87df310..d3d2463 100644
 +  }
    let currentVersion: string | undefined;
    try {
-     // Skip update check when running from source (development mode)
+     // npm dist-tags do not indicate that a matching AOT archive exists.
 diff --git a/packages/cli/src/utils/managed-npm-update.ts b/packages/cli/src/utils/managed-npm-update.ts
-index ecd82d8..66d9d7f 100644
+index 9ecae81..3959fcf 100644
 --- a/packages/cli/src/utils/managed-npm-update.ts
 +++ b/packages/cli/src/utils/managed-npm-update.ts
 @@ -4,6 +4,7 @@
@@ -216,7 +197,7 @@ index ecd82d8..66d9d7f 100644
  import { Storage } from '@qwen-code/qwen-code-core/config/storage.js';
  import { createDebugLogger } from '@qwen-code/qwen-code-core/utils/debugLogger.js';
  import {
-@@ -417,6 +418,7 @@ export function prepareManagedNpmUpdate(
+@@ -479,6 +480,7 @@ export function prepareManagedNpmUpdate(
    updateRoot = process.env['QWEN_CODE_MANAGED_NPM_ROOT'] ??
      path.join(Storage.getGlobalQwenDir(), 'updates', 'npm'),
  ): ManagedNpmUpdate {
@@ -226,7 +207,7 @@ index ecd82d8..66d9d7f 100644
    const base = readBaseInstallation(resolvedBootstrapPath);
 diff --git a/packages/cli/src/utils/termux-update-policy.ts b/packages/cli/src/utils/termux-update-policy.ts
 new file mode 100644
-index 0000000..53ca0fe
+index 0000000..51acd5a
 --- /dev/null
 +++ b/packages/cli/src/utils/termux-update-policy.ts
 @@ -0,0 +1,13 @@
@@ -242,7 +223,25 @@ index 0000000..53ca0fe
 +}
 +
 +export const localUpdateInstructions =
-+  'Termux offline build. Use the same npm prefix and replace the example filename with the new archive: npm install -g --offline --ignore-scripts --no-audit ./new-version.tgz';
++  'Termux Air uses local archives. Run qwen-air update ./new-version.tgz or npm install -g --offline --ignore-scripts --no-audit ./new-version.tgz with your original prefix.';
+diff --git a/packages/settings/src/config/settingsSchema.ts b/packages/settings/src/config/settingsSchema.ts
+index 5aa7133..da2af76 100644
+--- a/packages/settings/src/config/settingsSchema.ts
++++ b/packages/settings/src/config/settingsSchema.ts
+@@ -652,10 +652,9 @@ const SETTINGS_SCHEMA = {
+         label: 'Enable Auto Update',
+         category: 'General',
+         requiresRestart: false,
+-        default: true,
+-        description:
+-          'Enable automatic update checks and installations on startup.',
+-        showInDialog: true,
++        default: false,
++        description: 'Local Termux packages only.',
++        showInDialog: false,
+       },
+       batchAutoCollect: {
+         type: 'boolean',
 diff --git a/scripts/cli-entry.js b/scripts/cli-entry.js
 index 014c6b0..5ba0a33 100644
 --- a/scripts/cli-entry.js

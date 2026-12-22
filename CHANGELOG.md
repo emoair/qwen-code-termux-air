@@ -2,6 +2,16 @@
 
 [简体中文](README.md) · [English](README.en.md) · [GitHub Releases](https://github.com/emoair/qwen-code-termux-air/releases)
 
+## [0.30.9-termux.1](https://github.com/emoair/qwen-code-termux-air/releases/tag/v0.30.9-termux.1) · 2026-12-22
+
+- 跟进 [Qwen Code v0.30.9](https://github.com/QwenLM/qwen-code/releases/tag/v0.30.9)，包含 HTTP 429 重试修复。终端模型选择器现在支持[按 `/` 搜索模型](https://github.com/QwenLM/qwen-code/pull/21075)。
+- 适配上游的后台更新检查和工具注册流程。Air 仍只用本地包升级，语音通知仍需手动开启。
+- 在 Android arm64 用户态验证了从 `0.30.1-termux.2` 原位升级，沿用已有设置和会话。
+
+- Based on [Qwen Code v0.30.9](https://github.com/QwenLM/qwen-code/releases/tag/v0.30.9), including the HTTP 429 retry fix. Press [`/` in the terminal model picker](https://github.com/QwenLM/qwen-code/pull/21075) to search by model ID, name or provider.
+- Adapted the daemon update checks and tool registration to the new upstream code. Upgrades remain local and speech notifications remain opt-in.
+- Verified an in-place upgrade from `0.30.1-termux.2` in Android arm64 user space with settings and session data preserved.
+
 ## [0.30.1-termux.2](https://github.com/emoair/qwen-code-termux-air/releases/tag/v0.30.1-termux.2) · 2026-12-15
 
 **首个公开版本**，基于 [Qwen Code v0.30.1](https://github.com/QwenLM/qwen-code/tree/v0.30.1)。

@@ -11,9 +11,9 @@ import { patchBundle } from './patch.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const version = JSON.parse(readFileSync(join(root, 'package.json'))).version;
 const upstream = {
-  version: '0.30.1',
-  commit: 'e893912bda0c4f6e48b91789255e1da5cf28116c',
-  integrity: 'LsusZx7bFpvStdxH+5gAXvzafW8ucX7y77rX9ctxJZ2FQujWk2ZMahV6LD+PYgwK0o8dtbKA82YDQTHXz+22vg==',
+  version: '0.30.9',
+  commit: '07cb75e1f5f832789a375628bdbe96a836738a66',
+  integrity: 'BUs1zEAKHY1QAZW2Mlmbw2N6cN7zoe1n6IjNLk4WtBHQNyQ+eySkO2ZonwbiAs75TuiceZWY0oZzGrnKHBLU2g==',
 };
 const cache = join(root, '.cache');
 const release = join(root, 'release');

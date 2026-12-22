@@ -32,6 +32,7 @@ const bin = join(base, 'bin');
 const token = 'ExpectedMatch-ROOTWATER';
 let shell = false;
 let grep = false;
+let speechTool = false;
 let calls = 0;
 let resumed = false;
 const legacyMessage = 'Remember the legacy marker: dragonfly-8137';
@@ -48,6 +49,7 @@ const server = createServer(async (req, res) => {
   for await (const chunk of req) raw += chunk;
   const data = JSON.parse(raw);
   const tools = (data.tools ?? []).map(t => t.function.name);
+  if (tools.includes('tts_notification')) speechTool = true;
   const history = JSON.stringify(data.messages);
   if (history.includes(newMessage) && history.includes(legacyMessage) && history.includes('reply-5723')) resumed = true;
   const replies = data.messages.filter(m => m.role === 'tool');
@@ -169,16 +171,20 @@ try {
     assert.equal(read(join(old, 'settings.json')), settings);
     console.log('PASS old -> import 66 -> list 60 for cwd -> resume -> append, unchanged originals');
   } else {
+    // Exercise registration through the bundled CLI as well as the adapter in integrations.mjs.
+    writeFileSync(join(bin, 'termux-tts-speak'), '#!/bin/sh\nexit 1\n', { mode: 0o700 });
+    env.QWEN_AIR_TTS = '1';
     const output = await run(entry, '--allowed-tools', 'run_shell_command',
       '--auth-type', 'openai', '-p', 'Check the test fixture');
     assert.match(output, /\bOK\b/);
     assert.ok(shell && grep, 'Failed tools ' + JSON.stringify({ calls, shell, grep, output }));
+    assert.ok(speechTool, 'Opt-in TTS tool missing from the model request');
     assert.deepEqual(readdirSync(old), ['settings.json']);
     assert.equal(read(join(old, 'settings.json')), original);
     const chats = readdirSync(join(air, 'projects'), { recursive: true })
       .filter(f => f.includes('/chats/') && f.endsWith('.jsonl'));
     assert.ok(chats.some(f => read(join(air, 'projects', f)).includes('Check the test fixture')));
-    console.log('PASS', { shell, grep, calls, chats: chats.length, oldSettingsUnchanged: true });
+    console.log('PASS', { shell, grep, speechTool, calls, chats: chats.length, oldSettingsUnchanged: true });
   }
 } finally {
   server.closeAllConnections();

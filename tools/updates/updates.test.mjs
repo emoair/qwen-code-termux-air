@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
-  existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
+  appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
   realpathSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -12,7 +12,7 @@ import { disableUpstreamUpdates } from './index.mjs';
 
 const archive = process.env.QWEN_TARBALL
   ? resolve(process.env.QWEN_TARBALL)
-  : resolve(import.meta.dirname, '../../.cache/official/qwen-code-qwen-code-0.30.1.tgz');
+  : resolve(import.meta.dirname, '../../.cache/official/qwen-code-qwen-code-0.30.9.tgz');
 function fixture(t) {
   const cache = join(import.meta.dirname, '.cache');
   mkdirSync(cache, { recursive: true });
@@ -43,7 +43,7 @@ test('cached official package rejects stale update pointers and npm upgrades', {
 }, t => {
   const dir = fixture(t);
   assert.equal(createHash('sha512').update(readFileSync(archive)).digest('base64'),
-    'LsusZx7bFpvStdxH+5gAXvzafW8ucX7y77rX9ctxJZ2FQujWk2ZMahV6LD+PYgwK0o8dtbKA82YDQTHXz+22vg==');
+    'BUs1zEAKHY1QAZW2Mlmbw2N6cN7zoe1n6IjNLk4WtBHQNyQ+eySkO2ZonwbiAs75TuiceZWY0oZzGrnKHBLU2g==');
   execFileSync('tar', ['-xzf', archive, '-C', dir, '--strip-components=1',
     'package/cli.js', 'package/cli-entry.js', 'package/package.json', 'package/chunks']);
   const audit = disableUpstreamUpdates(dir);
@@ -90,8 +90,12 @@ test('cached official package rejects stale update pointers and npm upgrades', {
   // Exercise the shared entry points, including a caller with auto-updates enabled.
   const chunks = readdirSync(join(dir, 'chunks'));
   const imported = prefix => JSON.stringify('./chunks/' + chunks.find(f => f.startsWith(prefix + '-')));
+  // Expose the private controller only in this disposable copy of the upstream bundle.
+  const daemon = audit['daemon checks'];
+  appendFileSync(join(dir, daemon), '\nexport { createUpdateController };\n');
   run(['--input-type=module', '-e', `
     import assert from 'node:assert/strict';
+    import { createUpdateController } from ${JSON.stringify('./' + daemon)};
     import { checkForUpdatesDetailed } from ${imported('updateCheck')};
     import { handleAutoUpdate } from ${imported('handleAutoUpdate')};
     import { prepareManagedNpmUpdate } from ${JSON.stringify('./' + audit['managed installation'])};
@@ -99,5 +103,13 @@ test('cached official package rejects stale update pointers and npm upgrades', {
     assert.equal((await checkForUpdatesDetailed(forbidden)).status, 'skipped');
     assert.equal(await handleAutoUpdate({}, { merged: { general: { enableAutoUpdate: true } } }, '.', forbidden), false);
     assert.throws(() => prepareManagedNpmUpdate('99.0.0'), /--offline/);
+    const currentVersion = ${JSON.stringify(baseVersion)};
+    const controller = createUpdateController({ currentVersion, restartForUpdate: forbidden });
+    const unavailable = { state: 'unavailable', currentVersion, canInstall: false };
+    assert.deepEqual(await controller.check(true), unavailable);
+    controller.invalidateSettings();
+    assert.deepEqual(await controller.prepare(), unavailable);
+    assert.deepEqual(await controller.reserveRestart(), { status: unavailable });
+    await controller.cleanup();
   `]);
 });

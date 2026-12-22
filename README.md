@@ -4,9 +4,9 @@
 
 在 Android arm64 的 Termux 里运行 Qwen Code。一个离线 npm 包里包含命令行、界面资源和原生 PTY。安装后用 `qwen-air` 启动，原来的 `qwen` 仍然可用。
 
-**当前版本**　`0.30.1-termux.2`，基于官方 `v0.30.1`。这是社区维护的独立移植版。
+**当前版本**　`0.30.9-termux.1`，基于官方 `v0.30.9`。这是社区维护的独立移植版。
 
-[下载 .tgz](https://github.com/emoair/qwen-code-termux-air/releases/download/v0.30.1-termux.2/qwen-code-termux-air-0.30.1-termux.2.tgz) · [SHA-256 校验文件](https://github.com/emoair/qwen-code-termux-air/releases/download/v0.30.1-termux.2/qwen-code-termux-air-0.30.1-termux.2.tgz.sha256)
+[下载 .tgz](https://github.com/emoair/qwen-code-termux-air/releases/download/v0.30.9-termux.1/qwen-code-termux-air-0.30.9-termux.1.tgz) · [SHA-256 校验文件](https://github.com/emoair/qwen-code-termux-air/releases/download/v0.30.9-termux.1/qwen-code-termux-air-0.30.9-termux.1.tgz.sha256)
 
 ## 从哪里接续
 
@@ -14,7 +14,7 @@
 
 | 项目 | Air 使用的版本与工作 |
 | --- | --- |
-| [QwenLM/qwen-code](https://github.com/QwenLM/qwen-code/tree/v0.30.1) | 使用官方 `0.30.1` 的 npm 发行物作为构建基线，保留 CLI、工具和界面资源 |
+| [QwenLM/qwen-code](https://github.com/QwenLM/qwen-code/tree/v0.30.9) | 使用官方 `0.30.9` 的 npm 发行物作为构建基线，保留 CLI、工具和界面资源 |
 | [DioNanos/qwen-code-termux](https://github.com/DioNanos/qwen-code-termux/tree/v0.22.2-termux) | 原版以官方 [v0.22.2](https://github.com/QwenLM/qwen-code/tree/v0.22.2) 为基础。Air 接续其最后一版 `0.22.2-termux` 的 Android 适配思路，重做了启动、打包和更新流程 |
 | [DioNanos/node-pty-android-arm64](https://github.com/DioNanos/node-pty-android-arm64) | 内置 [@mmmbuto/node-pty-android-arm64 1.1.2](https://www.npmjs.com/package/@mmmbuto/node-pty-android-arm64/v/1.1.2)，供交互式 Shell 使用 |
 
@@ -25,11 +25,11 @@
 **1. 下载并校验。** 如果从其他设备传入了这两个文件，可以直接在文件所在目录执行最后一行。
 
 ```sh
-v=0.30.1-termux.2
+v=0.30.9-termux.1
 pkg="qwen-code-termux-air-$v.tgz"
 base="https://github.com/emoair/qwen-code-termux-air/releases/download/v$v"
 curl -fLO "$base/$pkg" && curl -fLO "$base/$pkg.sha256"
-sha256sum -c qwen-code-termux-air-0.30.1-termux.2.tgz.sha256
+sha256sum -c qwen-code-termux-air-0.30.9-termux.1.tgz.sha256
 ```
 
 **2. 校验显示 OK 后，选择一种安装方式。**
@@ -37,7 +37,7 @@ sha256sum -c qwen-code-termux-air-0.30.1-termux.2.tgz.sha256
 首次安装 Air，或从原作者的 `qwen` 迁移，运行以下命令。无需卸载旧版。
 
 ```sh
-npm install -g --offline --ignore-scripts --no-audit --no-fund ./qwen-code-termux-air-0.30.1-termux.2.tgz
+npm install -g --offline --ignore-scripts --no-audit --no-fund ./qwen-code-termux-air-0.30.9-termux.1.tgz
 qwen-air --version
 qwen-air
 ```
@@ -45,7 +45,7 @@ qwen-air
 **已安装较早的 Air 版**可以直接原位升级。先退出正在运行的 Air 会话，然后运行下面的命令。程序会检查包名、版本和旁边的同名校验文件（若存在），沿用原 npm 安装位置。配置与会话保留，无需再次导入。
 
 ```sh
-qwen-air update ./qwen-code-termux-air-0.30.1-termux.2.tgz
+qwen-air update ./qwen-code-termux-air-0.30.9-termux.1.tgz
 ```
 
 更新命令仅接受更高版本的本地 Air 包。也可以在同一 npm 前缀下重复安装命令。Air 关闭了上游自动更新，后续版本从 [Releases](https://github.com/emoair/qwen-code-termux-air/releases) 下载。

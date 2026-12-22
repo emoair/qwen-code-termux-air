@@ -64,8 +64,9 @@ if (process.argv.length === 2 && process.stdin.isTTY && process.stdout.isTTY && 
       'case"darwin":return run("pbcopy",[]);case"android":try{await run("termux-clipboard-set",[],{timeout:5000})}catch(e){if(!writeOsc52(text))throw e}return;case"linux":', true],
     ['name', 'CRON_DELETE:"cron_delete",', 'TTS_NOTIFICATION:"tts_notification",'],
     ['label', 'CRON_DELETE:"CronDelete",', 'TTS_NOTIFICATION:"TtsNotification",'],
-    ['tts', 'await this.registerImageGenerationTool(registry);',
-      'if(!options2?.forSubAgent&&!this.sdkMode&&process.env.QWEN_AIR_TTS_PATH){await registerLazy(ToolNames.TTS_NOTIFICATION,async()=>new (await import("./tts.mjs")).TtsNotificationTool())}'],
+    // Share the upstream main-agent guard so the injected code needs no bundled variable name.
+    ['tts', 'if(!options?.forSubAgent){await this.registerSessionSourceTool(registry)',
+      ';if(!this.sdkMode&&process.env.QWEN_AIR_TTS_PATH){await registerLazy(ToolNames.TTS_NOTIFICATION,async()=>new (await import("./tts.mjs")).TtsNotificationTool())}'],
   ];
   const modified = new Set(Object.values(updates));
   const files = readdirSync(join(dir, 'chunks')).filter(f => f.endsWith('.js'));
@@ -104,7 +105,7 @@ if (process.argv.length === 2 && process.stdin.isTTY && process.stdout.isTTY && 
     }
   }
   for (const [id] of patches) if (!changes[id]) throw new Error('Missing patch ' + id);
-  if (versions !== 7) throw new Error('Unexpected number of compiled CLI versions: ' + versions);
+  if (versions !== 9) throw new Error('Unexpected number of compiled CLI versions: ' + versions);
   copyFileSync(runtime('termux.mjs'), join(dir,'termux.mjs'));
   copyFileSync(runtime('import.mjs'), join(dir,'import.mjs'));
   copyFileSync(runtime('update.mjs'), join(dir,'update.mjs'));

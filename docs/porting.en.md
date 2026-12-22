@@ -2,26 +2,26 @@
 
 [简体中文](移植与验证.md) · [Installation and upgrades](../README.en.md) · [Releases](https://github.com/emoair/qwen-code-termux-air/releases)
 
-The first public release, `0.30.1-termux.2`, targets Termux on Android arm64 and uses Qwen Code `v0.30.1`. The earlier `0.30.1-termux.1` build was used for local testing. Both use the same shell and PTY integration. The public release adds an optional import prompt on the first interactive launch.
+Air `0.30.9-termux.1` targets Termux on Android arm64 and uses Qwen Code `v0.30.9`. Users of `0.30.1-termux.2` can upgrade in place from the local archive without repeating the import.
 
 ## Comparing the source trees
 
-Air builds on Davide A. Guglielmi’s Android compatibility work in [DioNanos/qwen-code-termux](https://github.com/DioNanos/qwen-code-termux). Comparing that port with the same release of [QwenLM/qwen-code](https://github.com/QwenLM/qwen-code) isolates the Termux changes. A second comparison shows how upstream refactored the affected code before v0.30.1. The original port changed [71 files](legacy-diff.txt), including tests, CI, licensing and maintenance files.
+Air builds on Davide A. Guglielmi’s Android compatibility work in [DioNanos/qwen-code-termux](https://github.com/DioNanos/qwen-code-termux). Comparing that port with the same release of [QwenLM/qwen-code](https://github.com/QwenLM/qwen-code) isolates the Termux changes. A second comparison shows how upstream refactored the affected code through v0.30.9. The original port changed [71 files](legacy-diff.txt), including tests, CI, licensing and maintenance files.
 
 | Project | Tag | Commit | Role |
 | --- | --- | --- | --- |
 | Qwen Code | `v0.22.2` | `0d573e45275f` | Original upstream baseline |
 | Qwen Code Termux | `v0.22.2-termux` | `fbb626ee047c` | Original port and session format |
-| Qwen Code | `v0.30.1` | `e893912bda0c` | Air package baseline |
+| Qwen Code | `v0.30.9` | `07cb75e1f5f8` | Air package baseline |
 
 To reproduce the comparison, fetch the three tags from the root of the Air repository. You can skip this step when building the package.
 
 ```sh
-git fetch --depth=1 --no-tags https://github.com/QwenLM/qwen-code.git tag v0.22.2 tag v0.30.1
+git fetch --depth=1 --no-tags https://github.com/QwenLM/qwen-code.git tag v0.22.2 tag v0.30.9
 git fetch --depth=1 --no-tags https://github.com/DioNanos/qwen-code-termux.git tag v0.22.2-termux
 git diff --stat v0.22.2 v0.22.2-termux
 git diff v0.22.2 v0.22.2-termux -- packages/core/src packages/cli/src scripts
-git diff v0.22.2 v0.30.1 -- packages/core/src/utils/getPty.ts packages/core/src/config/storage.ts scripts/prepare-package.js
+git diff v0.22.2 v0.30.9 -- packages/core/src/utils/getPty.ts packages/core/src/config/storage.ts scripts/prepare-package.js
 ```
 
 ## Runtime and data handling
@@ -41,7 +41,9 @@ npm run build
 npm test
 ```
 
-The build writes `release/qwen-code-termux-air-0.30.1-termux.2.tgz` and a matching `.sha256` file. Inside the package, `termux-build.json` records the upstream version and modified modules. The [patch script](../tools/patch.mjs) locates changes in compiled JavaScript and stops if a required match is missing or ambiguous. Review version pins, digests, patch locations and native dependencies before changing upstream versions.
+The build writes `release/qwen-code-termux-air-0.30.9-termux.1.tgz` and a matching `.sha256` file. Inside the package, `termux-build.json` records the upstream version and modified modules. The [patch script](../tools/patch.mjs) locates changes in compiled JavaScript and stops if a required match is missing or ambiguous. Review version pins, digests, patch locations and native dependencies before changing upstream versions.
+
+This build checks nine compiled version strings. Speech notifications share the main agent’s registration guard and stay disabled in SDK mode and subagents. The [update script](../tools/updates/index.mjs) disables daemon self-updates even when imported settings enable them. The [source patch](../tools/updates/upstream-v0.30.9.patch) documents the policy for review. The build patches the unpacked JavaScript directly.
 
 ## Verification and results
 
@@ -63,7 +65,7 @@ node tests/e2e/smoke.mjs --legacy
 | Shell and search | The local mock model received real Bash output and file matches. JavaScript search found the test text with git, rg and grep absent from PATH. |
 | Session recovery | The original port generated a session, then the test made copies for a total of 66 sessions across two projects. The current project listed 60. Resuming sent the prior exchange to the mock model and appended only to the Air copy. |
 | Offline upgrade | Installation worked with an empty npm cache. The updater rejected the same version, a wrong package name and a wrong checksum, then accepted a newer test package. The original command and both settings files stayed intact. |
-| Phone integration | Stand-in commands verified arguments for speech, clipboard and browser actions. |
+| Phone integration | The mock model saw the `tts_notification` declaration with speech enabled. Stand-in commands verified arguments for speech, clipboard and browser actions. |
 | Android arm64 | The local validation build ran native Termux programs under QEMU. Checks covered PTY input, output and resizing, offline npm upgrades and mock conversations. See the [ARM64 test report](arm-test.en.md) for exact builds and coverage. |
 
 The Linux tests use a temporary home, simulated platform identifiers and a local model endpoint. The QEMU tests execute Android binaries. Neither setup covers device-specific SELinux restrictions, the Termux app UI, the system clipboard or a live cloud account.

@@ -2,6 +2,18 @@
 
 [English](arm-test.en.md) · [移植与验证](移植与验证.md) · [发布包](https://github.com/emoair/qwen-code-termux-air/releases)
 
+## `0.30.9-termux.1` · 2026-12-22
+
+在下述 QEMU 环境中运行 Termux Node.js 24.24.0、npm 12.2.3 和 Bash。测试归档为 `qwen-code-termux-air-0.30.9-termux.1.tgz`，SHA-256 为 [`f6e067aa86add4042dea478f2bf4b8b913dd76583539e13bc2ad84e9e70259ce`](releases/v0.30.9-termux.1.sha256)。
+
+| 检查项 | 观察结果 |
+| --- | --- |
+| 原位升级 | 在隔离的 npm 前缀离线安装上一版公开包 `0.30.1-termux.2`，再由旧版 `qwen-air update` 安装本地新包。两份测试设置、Air 会话文件和原命令 `qwen` 的 SHA-256 均未改变。 |
+| 命令与自检 | 保留旧版环境变量时 `--version` 仍显示 `0.30.9-termux.1`。`--help` 展示离线升级方法，无参数 `update` 返回 1 并提示提供本地归档。自检报告 `mmmbuto-android-arm64`、`tty: true` 和 `autoUpdate: false`。 |
+| 原生 PTY | Bash 从终端读回 `from-node`。`stty size` 从 27 行 82 列变为 37 行 103 列，返回 `pty-ok` 并正常退出。 |
+| 模拟问答 | 四次本地请求中验证了实际 Shell 输出、JavaScript 搜索结果和开启语音后的工具声明。命令返回 `OK`，生成一个新会话，旧设置保持不变。未调用手机语音服务。 |
+| 首次启动 | 在单独的测试目录检测到旧设置后出现中英双语导入提示。按 Ctrl+C 后退出码为 130，未创建 `~/.qwen-air`。 |
+
 ## 首个公开版 · `0.30.1-termux.2`
 
 在 QEMU 中运行 Termux 的 Android arm64 程序，公开版通过了离线升级、原生 PTY、首次导入提示和本地工具调用测试。测试包为 `qwen-code-termux-air-0.30.1-termux.2.tgz`，SHA-256 为 `d92c728359ac92d2a3e5cd5e768307588494917a4435e3153de9dbe7857253d1`。
