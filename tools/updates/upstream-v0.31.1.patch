@@ -1,5 +1,5 @@
 diff --git a/packages/cli/src/cli.ts b/packages/cli/src/cli.ts
-index ab6041a..1c6161c 100644
+index 43148fc..58ba864 100644
 --- a/packages/cli/src/cli.ts
 +++ b/packages/cli/src/cli.ts
 @@ -91,7 +91,7 @@ export const TOP_LEVEL_COMMANDS = [
@@ -8,10 +8,10 @@ index ab6041a..1c6161c 100644
    ['sessions <command>', 'Manage Qwen Code sessions'],
 -  ['update', 'Check for Qwen Code updates and install if available'],
 +  ['update', 'Install a newer local package with qwen-air update ./new-version.tgz'],
+   ['worker <command>', 'Connect this machine as a Personal NAT Worker'],
  ] as const;
 
- export const MCP_COMMANDS = [
-@@ -653,17 +653,7 @@ export async function runCliEntry(
+@@ -623,17 +623,7 @@ export async function runCliEntry(
    // carve-out, this one does not.
    clearInheritedPeerMessagingEnv();
 
@@ -30,11 +30,39 @@ index ab6041a..1c6161c 100644
 
    const argv = normalizeServeFastPathArgv(rawArgv);
    const route = resolveBootstrapRoute(argv);
+@@ -650,25 +640,8 @@ export async function runCliEntry(
+     return;
+   }
+
+-  // Publish this process's managed-version lease. Only `qwen serve` acquired one
+-  // before, so a live interactive session running an older version had no lease
+-  // and the daemon pruner could delete the tree its next lazy import() reads.
+-  // The npm wrapper re-stamps the pin before this entry runs; a null version
+-  // (plain npm install) must not pay for loading the update module.
+-  const managedNpmPin = process.env['QWEN_CODE_MANAGED_NPM_PIN'];
+-  if (managedNpmPin) {
+-    let pinnedVersion: unknown;
+-    try {
+-      pinnedVersion = JSON.parse(managedNpmPin).version;
+-    } catch {
+-      pinnedVersion = undefined;
+-    }
+-    if (typeof pinnedVersion === 'string' && pinnedVersion.length > 0) {
+-      void import('./utils/managed-npm-update.js')
+-        .then((m) => m.ensureProcessManagedNpmVersionLease())
+-        .catch(() => {});
+-    }
+-  }
++  delete process.env['QWEN_CODE_MANAGED_NPM_PIN'];
++  delete process.env['QWEN_CODE_MANAGED_NPM_ROOT'];
+
+   if (route === 'serve' || route === 'default') {
+     // The bin launcher only enables the cache for its in-process fast paths;
 diff --git a/packages/cli/src/commands/command-metadata.ts b/packages/cli/src/commands/command-metadata.ts
-index 3c97af6..65af405 100644
+index 3390a46..d2829d7 100644
 --- a/packages/cli/src/commands/command-metadata.ts
 +++ b/packages/cli/src/commands/command-metadata.ts
-@@ -61,7 +61,7 @@ export const commandMetadata = {
+@@ -50,7 +50,7 @@ export const commandMetadata = {
    },
    update: {
      command: 'update',
@@ -44,7 +72,7 @@ index 3c97af6..65af405 100644
    sandbox: {
      command: 'sandbox [cmd...]',
 diff --git a/packages/cli/src/commands/update.ts b/packages/cli/src/commands/update.ts
-index 7ad2935..b9f8067 100644
+index a0a792c..68683ca 100644
 --- a/packages/cli/src/commands/update.ts
 +++ b/packages/cli/src/commands/update.ts
 @@ -4,6 +4,7 @@
@@ -71,26 +99,28 @@ index 7ad2935..b9f8067 100644
      const [
        { loadSettings },
        { checkForUpdatesDetailed, describeUpdateCheckFailure },
-diff --git a/packages/cli/src/serve/routes/daemon-update.ts b/packages/cli/src/serve/routes/daemon-update.ts
-index 16ee79b..b48f549 100644
---- a/packages/cli/src/serve/routes/daemon-update.ts
-+++ b/packages/cli/src/serve/routes/daemon-update.ts
-@@ -4,6 +4,7 @@
-  * SPDX-License-Identifier: Apache-2.0
-  */
+diff --git a/packages/cli/src/serve-host.ts b/packages/cli/src/serve-host.ts
+index 34f137e..04f90e5 100644
+--- a/packages/cli/src/serve-host.ts
++++ b/packages/cli/src/serve-host.ts
+@@ -11,6 +11,7 @@ import {
+ } from '@qwen-code/serve/host.js';
+ import { getPackageJson } from './utils/package.js';
+ import { getCliVersion } from './utils/version.js';
++import { allowUpstreamUpdate } from './utils/termux-update-policy.js';
 
-+import { allowUpstreamUpdate } from '../../utils/termux-update-policy.js';
- import type { DaemonUpdateStatus } from '@qwen-code/sdk/daemon';
- import { getServeHost } from '@qwen-code/serve/host.js';
- import type { Application, RequestHandler } from 'express';
-@@ -109,6 +110,7 @@ function createUpdateController(deps: UpdateRouteDeps) {
-   let restartStarted = false;
+ const cliSelfUpdateHost: ServeSelfUpdateHost = {
+   async checkForUpdatesDetailed() {
+@@ -78,7 +79,8 @@ export const cliServeHost: ServeHost = {
+     (await getPackageJson())?.config?.sandboxImageUri,
+   loadExtensionManagerFactory: async () =>
+     (await import('./commands/extensions/utils.js')).getExtensionManager,
+-  selfUpdate: cliSelfUpdateHost,
++  // Without this optional host, the daemon skips both leases and pruning.
++  ...(allowUpstreamUpdate() ? { selfUpdate: cliSelfUpdateHost } : {}),
+ };
 
-   const enabled = async (force = false): Promise<boolean> => {
-+    if (!allowUpstreamUpdate()) return false;
-     if (!deps.restartForUpdate || !getServeHost().selfUpdate || closed)
-       return false;
-     const age = Date.now() - autoUpdateCheckedAt;
+ export function installCliServeHost(): void {
 diff --git a/packages/cli/src/startup/startup-prefetch.ts b/packages/cli/src/startup/startup-prefetch.ts
 index f67d3ce..4ccd03c 100644
 --- a/packages/cli/src/startup/startup-prefetch.ts
@@ -112,7 +142,7 @@ index f67d3ce..4ccd03c 100644
      process.env[SKIP_UPDATE_CHECK_ENV_VAR] !== 'true' &&
      !process.env[CUSTOM_SANDBOX_IMAGE_ENV_VAR]
 diff --git a/packages/cli/src/ui/commands/update-command.ts b/packages/cli/src/ui/commands/update-command.ts
-index 67c08c7..1f9ca4e 100644
+index f90e219..0b80d67 100644
 --- a/packages/cli/src/ui/commands/update-command.ts
 +++ b/packages/cli/src/ui/commands/update-command.ts
 @@ -4,6 +4,7 @@
@@ -144,7 +174,7 @@ index 67c08c7..1f9ca4e 100644
        { checkForUpdatesDetailed, describeUpdateCheckFailure },
        {
 diff --git a/packages/cli/src/ui/handleAutoUpdate.ts b/packages/cli/src/ui/handleAutoUpdate.ts
-index 80b9807..d4ca8ae 100644
+index 53a4f86..eb9630e 100644
 --- a/packages/cli/src/ui/handleAutoUpdate.ts
 +++ b/packages/cli/src/ui/handleAutoUpdate.ts
 @@ -4,6 +4,7 @@
@@ -164,7 +194,7 @@ index 80b9807..d4ca8ae 100644
      return;
    }
 diff --git a/packages/cli/src/ui/utils/updateCheck.ts b/packages/cli/src/ui/utils/updateCheck.ts
-index 8302c4d..1c3a7c2 100644
+index 855cb9f..ed85ec3 100644
 --- a/packages/cli/src/ui/utils/updateCheck.ts
 +++ b/packages/cli/src/ui/utils/updateCheck.ts
 @@ -4,6 +4,7 @@
@@ -174,17 +204,17 @@ index 8302c4d..1c3a7c2 100644
 +import { allowUpstreamUpdate, localUpdateInstructions } from '../../utils/termux-update-policy.js';
  import semver from 'semver';
  import { execFile } from 'node:child_process';
- import { promisify } from 'node:util';
-@@ -304,6 +305,9 @@ function getBestAvailableUpdate(
- export async function checkForUpdatesDetailed(
+ import * as fs from 'node:fs';
+@@ -428,6 +429,9 @@ export async function checkForUpdatesDetailed(
    fetchGlobalNpm = fetchGlobalNpmUpdateInfo,
+   fetchAotPreview = fetchAotPreviewUpdateInfo,
  ): Promise<UpdateCheckResult> {
 +  if (!allowUpstreamUpdate()) {
 +    return { status: 'skipped', reason: localUpdateInstructions };
 +  }
    let currentVersion: string | undefined;
    try {
-     // npm dist-tags do not indicate that a matching AOT archive exists.
+     // Skip update check when running from source (development mode)
 diff --git a/packages/cli/src/utils/managed-npm-update.ts b/packages/cli/src/utils/managed-npm-update.ts
 index 9ecae81..3959fcf 100644
 --- a/packages/cli/src/utils/managed-npm-update.ts
@@ -224,11 +254,26 @@ index 0000000..51acd5a
 +
 +export const localUpdateInstructions =
 +  'Termux Air uses local archives. Run qwen-air update ./new-version.tgz or npm install -g --offline --ignore-scripts --no-audit ./new-version.tgz with your original prefix.';
+diff --git a/packages/serve/src/routes/daemon-update.ts b/packages/serve/src/routes/daemon-update.ts
+index 76e3e92..07e694a 100644
+--- a/packages/serve/src/routes/daemon-update.ts
++++ b/packages/serve/src/routes/daemon-update.ts
+@@ -115,7 +115,9 @@ function createUpdateController(deps: UpdateRouteDeps) {
+   let restartStarted = false;
+
+   const enabled = async (force = false): Promise<boolean> => {
+-    if (!deps.restartForUpdate || !getServeHost().selfUpdate || closed)
++    // Termux Air only accepts a user-supplied local archive.
++    const localPackageOnly = true;
++    if (localPackageOnly || !deps.restartForUpdate || !getServeHost().selfUpdate || closed)
+       return false;
+     const age = Date.now() - autoUpdateCheckedAt;
+     if (
 diff --git a/packages/settings/src/config/settingsSchema.ts b/packages/settings/src/config/settingsSchema.ts
-index 5aa7133..da2af76 100644
+index 4e3a54d..0a06bae 100644
 --- a/packages/settings/src/config/settingsSchema.ts
 +++ b/packages/settings/src/config/settingsSchema.ts
-@@ -652,10 +652,9 @@ const SETTINGS_SCHEMA = {
+@@ -660,10 +660,9 @@ const SETTINGS_SCHEMA = {
          label: 'Enable Auto Update',
          category: 'General',
          requiresRestart: false,
@@ -243,7 +288,7 @@ index 5aa7133..da2af76 100644
        batchAutoCollect: {
          type: 'boolean',
 diff --git a/scripts/cli-entry.js b/scripts/cli-entry.js
-index 014c6b0..5ba0a33 100644
+index 014c6b0..5ba0a33 100755
 --- a/scripts/cli-entry.js
 +++ b/scripts/cli-entry.js
 @@ -18,6 +18,15 @@

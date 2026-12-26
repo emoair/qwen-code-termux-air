@@ -2,6 +2,20 @@
 
 [English](arm-test.en.md) · [移植与验证](移植与验证.md) · [发布包](https://github.com/emoair/qwen-code-termux-air/releases)
 
+## `0.31.1-termux.1` · 2026-12-26
+
+在 QEMU 中使用 Android arm64 的 Termux Node.js 24.24.0、npm 12.2.3 和 Bash。测试包为 `qwen-code-termux-air-0.31.1-termux.1.tgz`，SHA-256 为 [`eb9c8bd8104197bbdfbfeedba9764ed9e7914059d9c95aac1bac610dfaf32015`](releases/v0.31.1-termux.1.sha256)。
+
+| 检查项 | 观察结果 |
+| --- | --- |
+| 离线升级 | 在独立目录安装 `0.30.9-termux.1`，再用该版的 `qwen-air update` 升级。两份测试配置、Air 会话和旧命令 `qwen` 的 SHA-256 不变。 |
+| 更新策略 | 继承旧版环境变量时，`--version` 正确输出 `0.31.1-termux.1`。测试配置开启了自动更新，自检仍显示 `autoUpdate: false`。不带参数的 `update` 给出离线升级说明，返回 1。 |
+| 原生终端 | 自检显示 `mmmbuto-android-arm64` 和 `tty: true`。Bash 读回 `from-node`，窗口从 27 行 82 列变为 37 行 103 列，输出 `pty-ok` 后正常退出。 |
+| 交互启动 | 首次导入提示可用 Ctrl+C 取消，返回 130 且未创建数据目录。另在隔离网络中设置 `QWEN_TUI_RENDERER=opentui`，验证 Air 仍能用 Ink 显示欢迎界面、测试模型名和审批模式提示。 |
+| 本地模拟问答 | 四次请求验证了 Shell 输出、无 rg 时的 JavaScript 搜索和可选语音工具声明。命令返回 `OK`，保存一条新会话，原设置未改变。 |
+
+以上为用户态验证，未覆盖真机的 SELinux、系统集成或云端登录。
+
 ## `0.30.9-termux.1` · 2026-12-22
 
 在下述 QEMU 环境中运行 Termux Node.js 24.24.0、npm 12.2.3 和 Bash。测试归档为 `qwen-code-termux-air-0.30.9-termux.1.tgz`，SHA-256 为 [`f6e067aa86add4042dea478f2bf4b8b913dd76583539e13bc2ad84e9e70259ce`](releases/v0.30.9-termux.1.sha256)。

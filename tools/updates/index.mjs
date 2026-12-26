@@ -23,6 +23,14 @@ const packageJsonPath = join(__dirname, 'package.json');
 
 `, '// Keep this separate from CLI_VERSION:'],
   ['managed subprocess', 'const managedUpdateVersion=process.env["QWEN_CODE_MANAGED_NPM_UPDATE_VERSION"];', 'delete process.env["QWEN_CODE_MANAGED_NPM_UPDATE_VERSION"];', 'const argv=normalizeServeFastPathArgv('],
+  // A direct cli.js invocation bypasses the npm launcher. Do not lease an
+  // inherited version, even when a parent process supplied a valid pin.
+  ['managed lease', 'const managedNpmPin=process.env["QWEN_CODE_MANAGED_NPM_PIN"];',
+    'delete process.env["QWEN_CODE_MANAGED_NPM_PIN"];delete process.env["QWEN_CODE_MANAGED_NPM_ROOT"];',
+    'if(route==="serve"||route==="default"){'],
+  // The daemon also uses this optional host for scheduled version pruning,
+  // independently of its update controller.
+  ['daemon update host', ',selfUpdate:cliSelfUpdateHost', ''],
   ['interactive startup', 'if(settings.merged.general?.enableAutoUpdate!==false&&process.env[SKIP_UPDATE_CHECK_ENV_VAR]', '', 'if(options.connectIde&&config'],
   ['daemon checks', 'const enabled=__name(async(force=false)=>{if(!deps.restartForUpdate||!getServeHost().selfUpdate||closed)return false;',
     'const enabled=__name(async()=>false,"enabled");', 'const unavailable=__name(()=>({state:"unavailable",currentVersion,canInstall:false})'],

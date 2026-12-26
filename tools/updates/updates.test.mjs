@@ -12,7 +12,7 @@ import { disableUpstreamUpdates } from './index.mjs';
 
 const archive = process.env.QWEN_TARBALL
   ? resolve(process.env.QWEN_TARBALL)
-  : resolve(import.meta.dirname, '../../.cache/official/qwen-code-qwen-code-0.30.9.tgz');
+  : resolve(import.meta.dirname, '../../.cache/official/qwen-code-qwen-code-0.31.1.tgz');
 function fixture(t) {
   const cache = join(import.meta.dirname, '.cache');
   mkdirSync(cache, { recursive: true });
@@ -43,7 +43,7 @@ test('cached official package rejects stale update pointers and npm upgrades', {
 }, t => {
   const dir = fixture(t);
   assert.equal(createHash('sha512').update(readFileSync(archive)).digest('base64'),
-    'BUs1zEAKHY1QAZW2Mlmbw2N6cN7zoe1n6IjNLk4WtBHQNyQ+eySkO2ZonwbiAs75TuiceZWY0oZzGrnKHBLU2g==');
+    '8pJ7lhaeu+T/1uMYBtdOqYoozdyFFnoicKNDKqcmq6X1UWhvuAmO/X0h0ZMVmOL34EHnMlmcbvfkii8IJJ9luw==');
   execFileSync('tar', ['-xzf', archive, '-C', dir, '--strip-components=1',
     'package/cli.js', 'package/cli-entry.js', 'package/package.json', 'package/chunks']);
   const audit = disableUpstreamUpdates(dir);
@@ -90,17 +90,32 @@ test('cached official package rejects stale update pointers and npm upgrades', {
   // Exercise the shared entry points, including a caller with auto-updates enabled.
   const chunks = readdirSync(join(dir, 'chunks'));
   const imported = prefix => JSON.stringify('./chunks/' + chunks.find(f => f.startsWith(prefix + '-')));
-  // Expose the private controller only in this disposable copy of the upstream bundle.
+  // Expose internal entry points only in this disposable copy of the bundle.
+  appendFileSync(join(dir, 'cli.js'), '\nexport { cliServeHost };\n');
+  run(['--input-type=module', '-e', `
+    import assert from 'node:assert/strict';
+    import { cliServeHost, runCliEntry } from './cli.js';
+    assert.equal(cliServeHost.selfUpdate, undefined);
+    assert.equal(typeof cliServeHost.loadExtensionManagerFactory, 'function');
+    await runCliEntry(['--help']);
+    assert.equal(process.env.QWEN_CODE_MANAGED_NPM_PIN, undefined);
+    assert.equal(process.env.QWEN_CODE_MANAGED_NPM_ROOT, undefined);
+  `], { ...inherited, QWEN_CODE_MANAGED_NPM_ROOT: updateRoot });
   const daemon = audit['daemon checks'];
+  const slash = audit['slash update'];
   appendFileSync(join(dir, daemon), '\nexport { createUpdateController };\n');
+  appendFileSync(join(dir, slash), '\nexport { updateCommand as airUpdateCommand };\n');
   run(['--input-type=module', '-e', `
     import assert from 'node:assert/strict';
     import { createUpdateController } from ${JSON.stringify('./' + daemon)};
+    import { airUpdateCommand } from ${JSON.stringify('./' + slash)};
     import { checkForUpdatesDetailed } from ${imported('updateCheck')};
     import { handleAutoUpdate } from ${imported('handleAutoUpdate')};
     import { prepareManagedNpmUpdate } from ${JSON.stringify('./' + audit['managed installation'])};
     const forbidden = () => assert.fail('Unexpected registry lookup or install');
-    assert.equal((await checkForUpdatesDetailed(forbidden)).status, 'skipped');
+    // The two callbacks cover the npm registry and upstream AOT previews.
+    assert.equal((await checkForUpdatesDetailed(forbidden, forbidden)).status, 'skipped');
+    assert.match((await airUpdateCommand.action()).content, /qwen-air update .*tgz/);
     assert.equal(await handleAutoUpdate({}, { merged: { general: { enableAutoUpdate: true } } }, '.', forbidden), false);
     assert.throws(() => prepareManagedNpmUpdate('99.0.0'), /--offline/);
     const currentVersion = ${JSON.stringify(baseVersion)};
@@ -112,4 +127,6 @@ test('cached official package rejects stale update pointers and npm upgrades', {
     assert.deepEqual(await controller.reserveRestart(), { status: unavailable });
     await controller.cleanup();
   `]);
+  assert.equal(readFileSync(join(launcher, 'active.json'), 'utf8'), pointer);
+  assert.deepEqual(readdirSync(launcher).sort(), ['active.json', 'versions']);
 });

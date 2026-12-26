@@ -2,6 +2,16 @@
 
 [简体中文](README.md) · [English](README.en.md) · [GitHub Releases](https://github.com/emoair/qwen-code-termux-air/releases)
 
+## [0.31.1-termux.1](https://github.com/emoair/qwen-code-termux-air/releases/tag/v0.31.1-termux.1) · 2026-12-26
+
+- 跟进 [Qwen Code v0.31.1](https://github.com/QwenLM/qwen-code/releases/tag/v0.31.1)。终端可显示订阅周用量，并采用模型默认的推理强度。
+- 包含 [v0.31.0](https://github.com/QwenLM/qwen-code/releases/tag/v0.31.0) 的弱网断流恢复和 AUTO 审批变更。工具读取工作区外的路径需要手动确认，非交互运行时会拒绝该请求。
+- Air 继续使用本地包升级。守护进程不再登记或清理上游 npm 托管版本，直接运行 `cli.js` 也会忽略继承的版本锁定信息。
+
+- Based on [Qwen Code v0.31.1](https://github.com/QwenLM/qwen-code/releases/tag/v0.31.1). The CLI can show weekly subscription usage and respects the model’s default reasoning effort.
+- Includes stream recovery on weak connections and the [v0.31.0](https://github.com/QwenLM/qwen-code/releases/tag/v0.31.0) AUTO approval changes. Reading paths outside the workspace requires confirmation. Non-interactive runs decline those requests.
+- Air keeps upgrades local. The daemon skips upstream npm version leases and pruning. Direct `cli.js` launches also ignore inherited version pins.
+
 ## [0.30.9-termux.1](https://github.com/emoair/qwen-code-termux-air/releases/tag/v0.30.9-termux.1) · 2026-12-22
 
 - 跟进 [Qwen Code v0.30.9](https://github.com/QwenLM/qwen-code/releases/tag/v0.30.9)，包含 HTTP 429 重试修复。终端模型选择器现在支持[按 `/` 搜索模型](https://github.com/QwenLM/qwen-code/pull/21075)。

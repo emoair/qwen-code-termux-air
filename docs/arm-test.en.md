@@ -2,6 +2,20 @@
 
 [简体中文](arm-test.md) · [Porting and testing](porting.en.md) · [Releases](https://github.com/emoair/qwen-code-termux-air/releases)
 
+## `0.31.1-termux.1` · 2026-12-26
+
+QEMU ran Android arm64 Termux Node.js 24.24.0, npm 12.2.3 and Bash. The tested archive was `qwen-code-termux-air-0.31.1-termux.1.tgz` with SHA-256 [`eb9c8bd8104197bbdfbfeedba9764ed9e7914059d9c95aac1bac610dfaf32015`](releases/v0.31.1-termux.1.sha256).
+
+| Check | Observed result |
+| --- | --- |
+| Offline upgrade | Installed `0.30.9-termux.1` in an isolated prefix, then used its `qwen-air update` command. Both settings files, the Air chat file and the original `qwen` command retained their SHA-256 hashes. |
+| Update policy | With stale version variables, `--version` printed `0.31.1-termux.1`. Diagnostics reported `autoUpdate: false` even with updates enabled in the test settings. Bare `update` printed offline instructions and exited with code 1. |
+| Native terminal | Diagnostics reported `mmmbuto-android-arm64` and `tty: true`. Bash read `from-node`, reported a resize from 27 rows by 82 columns to 37 by 103 and exited successfully after printing `pty-ok`. |
+| Interactive startup | Ctrl+C at the import prompt exited with code 130 without creating the Air data directory. In a separate network-isolated run with `QWEN_TUI_RENDERER=opentui`, the Ink welcome screen showed the test model and approval mode. |
+| Local model simulation | Four requests verified shell output, JavaScript search without rg and the opt-in speech tool declaration. The CLI printed `OK`, saved a chat and left the original settings unchanged. |
+
+These user-space tests exclude device SELinux policies, phone integrations and cloud sign-in.
+
 ## `0.30.9-termux.1` · 2026-12-22
 
 The QEMU environment described below ran Termux Node.js 24.24.0, npm 12.2.3 and Bash. The tested archive was `qwen-code-termux-air-0.30.9-termux.1.tgz` with SHA-256 [`f6e067aa86add4042dea478f2bf4b8b913dd76583539e13bc2ad84e9e70259ce`](releases/v0.30.9-termux.1.sha256).

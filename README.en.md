@@ -4,9 +4,9 @@
 
 Run Qwen Code in Termux on Android arm64. One offline npm archive includes the CLI, UI assets and a native PTY. Start it with `qwen-air`. Your existing `qwen` command stays available.
 
-**Current version**　`0.30.9-termux.1`, based on upstream `v0.30.9`. This is an independent community port.
+**Current version**　`0.31.1-termux.1`, based on upstream `v0.31.1`. This is an independent community port.
 
-[Download .tgz](https://github.com/emoair/qwen-code-termux-air/releases/download/v0.30.9-termux.1/qwen-code-termux-air-0.30.9-termux.1.tgz) · [SHA-256 checksum](https://github.com/emoair/qwen-code-termux-air/releases/download/v0.30.9-termux.1/qwen-code-termux-air-0.30.9-termux.1.tgz.sha256)
+[Download .tgz](https://github.com/emoair/qwen-code-termux-air/releases/download/v0.31.1-termux.1/qwen-code-termux-air-0.31.1-termux.1.tgz) · [SHA-256 checksum](https://github.com/emoair/qwen-code-termux-air/releases/download/v0.31.1-termux.1/qwen-code-termux-air-0.31.1-termux.1.tgz.sha256)
 
 ## Credits and lineage
 
@@ -14,7 +14,7 @@ Thank you to [@QwenLM](https://github.com/QwenLM) and [@DioNanos](https://github
 
 | Project | What Air builds on |
 | --- | --- |
-| [QwenLM/qwen-code](https://github.com/QwenLM/qwen-code/tree/v0.30.9) | The official `0.30.9` npm distribution provides the CLI, tools and UI assets. |
+| [QwenLM/qwen-code](https://github.com/QwenLM/qwen-code/tree/v0.31.1) | The official `0.31.1` npm distribution provides the CLI, tools and UI assets. |
 | [DioNanos/qwen-code-termux](https://github.com/DioNanos/qwen-code-termux/tree/v0.22.2-termux) | The original port was based on upstream [v0.22.2](https://github.com/QwenLM/qwen-code/tree/v0.22.2). Air carries forward the Android adaptations from its final `0.22.2-termux` release with a new launcher, packaging process and updater. |
 | [DioNanos/node-pty-android-arm64](https://github.com/DioNanos/node-pty-android-arm64) | Air ships [@mmmbuto/node-pty-android-arm64 1.1.2](https://www.npmjs.com/package/@mmmbuto/node-pty-android-arm64/v/1.1.2) for interactive shells. |
 
@@ -25,11 +25,11 @@ Requires Android arm64, Termux, Bash, Node.js 22 or later, npm and tar. The down
 **1. Download and verify.** If you transferred both files from another device, run just the last line in their directory.
 
 ```sh
-v=0.30.9-termux.1
+v=0.31.1-termux.1
 pkg="qwen-code-termux-air-$v.tgz"
 base="https://github.com/emoair/qwen-code-termux-air/releases/download/v$v"
 curl -fLO "$base/$pkg" && curl -fLO "$base/$pkg.sha256"
-sha256sum -c qwen-code-termux-air-0.30.9-termux.1.tgz.sha256
+sha256sum -c qwen-code-termux-air-0.31.1-termux.1.tgz.sha256
 ```
 
 **2. Once the checksum reports OK, choose one installation method.**
@@ -37,7 +37,7 @@ sha256sum -c qwen-code-termux-air-0.30.9-termux.1.tgz.sha256
 For a first install, including a move from the original Termux port, run the following commands. You can keep your previous installation.
 
 ```sh
-npm install -g --offline --ignore-scripts --no-audit --no-fund ./qwen-code-termux-air-0.30.9-termux.1.tgz
+npm install -g --offline --ignore-scripts --no-audit --no-fund ./qwen-code-termux-air-0.31.1-termux.1.tgz
 qwen-air --version
 qwen-air
 ```
@@ -45,7 +45,7 @@ qwen-air
 **Already using an older Air build?** Close active Air sessions and upgrade in place. The updater checks the package name, version and adjacent checksum file when present. It keeps the existing npm prefix, settings and sessions. No repeat import is needed.
 
 ```sh
-qwen-air update ./qwen-code-termux-air-0.30.9-termux.1.tgz
+qwen-air update ./qwen-code-termux-air-0.31.1-termux.1.tgz
 ```
 
 The updater accepts a newer local Air archive only. You can also repeat the npm install command with the same prefix. Upstream self-updates are disabled. Get new builds from [Releases](https://github.com/emoair/qwen-code-termux-air/releases).
