@@ -25,9 +25,10 @@ const packageJsonPath = join(__dirname, 'package.json');
   ['managed subprocess', 'const managedUpdateVersion=process.env["QWEN_CODE_MANAGED_NPM_UPDATE_VERSION"];', 'delete process.env["QWEN_CODE_MANAGED_NPM_UPDATE_VERSION"];', 'const argv=normalizeServeFastPathArgv('],
   // A direct cli.js invocation bypasses the npm launcher. Do not lease an
   // inherited version, even when a parent process supplied a valid pin.
+  // Keep the worker-specific compile cache setup immediately after the lease.
   ['managed lease', 'const managedNpmPin=process.env["QWEN_CODE_MANAGED_NPM_PIN"];',
     'delete process.env["QWEN_CODE_MANAGED_NPM_PIN"];delete process.env["QWEN_CODE_MANAGED_NPM_ROOT"];',
-    'if(route==="serve"||route==="default"){'],
+    'const isRuntimeWorker=route==="worker"&&normalizeServeFastPathArgv(argv)[0]==="managed-runtime-worker";'],
   // The daemon also uses this optional host for scheduled version pruning,
   // independently of its update controller.
   ['daemon update host', ',selfUpdate:cliSelfUpdateHost', ''],

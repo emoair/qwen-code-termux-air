@@ -2,6 +2,16 @@
 
 [简体中文](README.md) · [English](README.en.md) · [GitHub Releases](https://github.com/emoair/qwen-code-termux-air/releases)
 
+## [0.34.0-termux.1](https://github.com/emoair/qwen-code-termux-air/releases/tag/v0.34.0-termux.1) · 2026-12-29
+
+- 跟进 [Qwen Code v0.34.0](https://github.com/QwenLM/qwen-code/releases/tag/v0.34.0)，包含终端嵌套子代理的审批修复和单次命令的退出状态改进。终端还会[按模型记住推理强度](https://github.com/QwenLM/qwen-code/pull/20735)。
+- 支持 `qwen-air backup` 本地加密备份。修复部分 Termux Node.js 环境在写入文件后误报备份目录被替换的问题，保留目录身份检查。请在支持硬链接的私有目录中备份，并单独保存恢复密钥。
+- 适配新版工作进程的编译缓存逻辑，仍只通过本地安装包升级。
+
+- Based on [Qwen Code v0.34.0](https://github.com/QwenLM/qwen-code/releases/tag/v0.34.0). This release fixes approval prompts for nested subagents, improves one-shot exit status reporting and [remembers reasoning effort per model](https://github.com/QwenLM/qwen-code/pull/20735).
+- Use `qwen-air backup` for encrypted local backups. Air now handles changing birth times on Termux Node.js builds while still checking directory identity. Choose a private location that supports hard links and save the recovery key separately.
+- Preserves the new worker compile cache behavior and keeps upgrades local.
+
 ## [0.31.1-termux.1](https://github.com/emoair/qwen-code-termux-air/releases/tag/v0.31.1-termux.1) · 2026-12-26
 
 - 跟进 [Qwen Code v0.31.1](https://github.com/QwenLM/qwen-code/releases/tag/v0.31.1)。终端可显示订阅周用量，并采用模型默认的推理强度。

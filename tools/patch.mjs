@@ -67,6 +67,28 @@ if (process.argv.length === 2 && process.stdin.isTTY && process.stdout.isTTY && 
     // Share the upstream main-agent guard so the injected code needs no bundled variable name.
     ['tts', 'if(!options?.forSubAgent){await this.registerSessionSourceTool(registry)',
       ';if(!this.sdkMode&&process.env.QWEN_AIR_TTS_PATH){await registerLazy(ToolNames.TTS_NOTIFICATION,async()=>new (await import("./tts.mjs")).TtsNotificationTool())}'],
+    // Scope the repository descriptors to one CLI command or scheduled run.
+    ['backup-cli', 'let step="validate repository ID and target";',
+      'const airDirs=new airBackup.Directories;'],
+    ['backup-target', 'const directory={directory:target,repositoryId,protectedRoots};',
+      'const directory={directory:target,repositoryId,protectedRoots,airDirs};', true],
+    ['backup-close', '}__name(run,"run");var location={type:"string",demandOption:true,describe:"Existing absolute directory or oss://bucket/prefix (POSIX)"};',
+      'finally{airDirs.close()}}__name(run,"run");var location={type:"string",demandOption:true,describe:"Existing absolute directory or oss://bucket/prefix (POSIX)"};', true],
+    ['backup-scheduled', 'async run(signal){const storage=await DirectoryBackupStorage.open({directory:target.directory,repositoryId,protectedRoots});',
+      'async run(signal){const airDirs=new airBackup.Directories;try{const storage=await DirectoryBackupStorage.open({directory:target.directory,repositoryId,protectedRoots,airDirs});', true],
+    ['backup-scheduled-close', 'protectAgainstLoss:true,signal,includeSessions:target.includeSessions})',
+      '}finally{airDirs.close()}'],
+    ['backup-dirs', 'const dirs=new Map;dirs.set(target,await directoryStat(target));',
+      'const dirs=options.airDirs??new Map;dirs.set(target,await directoryStat(target));', true],
+    ['backup-identity', 'function same(a,b){return a.dev===b.dev&&a.ino===b.ino&&a.birthtimeNs===b.birthtimeNs}',
+      'function same(a,b){return a.dev===b.dev&&a.ino===b.ino&&(a.birthtimeNs===b.birthtimeNs||airBackup.pinnedDirectory(a,b))}', true],
+    // Object shards may be numerous. Hold their parent only for this write.
+    ['backup-parent', 'const parent=await directoryStat(dir);',
+      'const releaseParent=airBackup.pin(dir,parent);try{'],
+    ['backup-marker', 'await unlink(temp)}finally{await handle.close()}if(rollback)',
+      '{await unlink(temp);if(key===metadata&&this.marker)this.marker=await airBackup.publishedMarker(handle,this.marker)}}finally{await handle.close()}if(rollback)', true],
+    ['backup-parent-close', 'await this.rollbackEmptyRepository().catch(()=>{})}}',
+      '}finally{releaseParent?.()}'],
   ];
   const modified = new Set(Object.values(updates));
   const files = readdirSync(join(dir, 'chunks')).filter(f => f.endsWith('.js'));
@@ -93,6 +115,9 @@ if (process.argv.length === 2 && process.stdin.isTTY && process.stdout.isTTY && 
       modified.add(file);
       source = source.replace(anchor, () => (replace ? '' : anchor) + body);
       if (id === 'shell') source += '\nimport {termuxBin as airBin} from "../termux.mjs";\n';
+      if (id.startsWith('backup-') && !source.includes('import * as airBackup ')) {
+        source += '\nimport * as airBackup from "./air-backup.mjs";\n';
+      }
     }
     source = source.replaceAll(JSON.stringify(pkg.version), () => {
       versions++;
@@ -109,6 +134,7 @@ if (process.argv.length === 2 && process.stdin.isTTY && process.stdout.isTTY && 
   copyFileSync(runtime('termux.mjs'), join(dir,'termux.mjs'));
   copyFileSync(runtime('import.mjs'), join(dir,'import.mjs'));
   copyFileSync(runtime('update.mjs'), join(dir,'update.mjs'));
+  copyFileSync(runtime('backup.mjs'), join(dir,'chunks/air-backup.mjs'));
   writeFileSync(join(dir, 'chunks/tts.mjs'), read(runtime('tts.mjs')).replace('__BASE_TOOL__', base));
   const addon = readFileSync(join(dir, 'vendor/node-pty-android-arm64/prebuilds/android-arm64/pty.node'));
   writeFileSync(join(dir, 'doctor.mjs'), read(runtime('doctor.mjs'))

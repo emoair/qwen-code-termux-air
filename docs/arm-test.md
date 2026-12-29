@@ -2,6 +2,20 @@
 
 [English](arm-test.en.md) · [移植与验证](移植与验证.md) · [发布包](https://github.com/emoair/qwen-code-termux-air/releases)
 
+## `0.34.0-termux.1` · 2026-12-29
+
+在 QEMU 中运行 Android arm64 的 Termux Node.js 24.24.0、npm 12.2.3 和 Bash。测试包为 `qwen-code-termux-air-0.34.0-termux.1.tgz`，SHA-256 为 [`d57997d87bba3923ebfb0bcdcbf78c08a8210aa0214f58f65e8adc5c126d202d`](releases/v0.34.0-termux.1.sha256)。
+
+| 检查项 | 观察结果 |
+| --- | --- |
+| 离线升级 | 从 `0.31.1-termux.1` 执行 `qwen-air update` 后，版本号正确。新旧配置、Air 测试会话和旧命令 `qwen` 的 SHA-256 保持不变。 |
+| 本地备份 | 在 tmpfs 和 ext4 上复现了写入文件后目录创建时间跟着变的问题。修复后，两处均完成 `backup init`、`create`、`restore`，恢复的 `QWEN.md` 与 Air 原文件逐字节一致，未恢复旧版同名文件或独立 OAuth 凭据。Android 恢复过程不保证原子性，需使用新目录。 |
+| 原生终端和更新策略 | 自检报告 `mmmbuto-android-arm64`、`tty: true`、`autoUpdate: false`。Bash 读回 `from-node`，窗口从 27 行 82 列变为 37 行 103 列。未提供本地包时，更新命令返回 1 并给出离线安装说明。 |
+| 交互启动 | 传入 `QWEN_TUI_RENDERER=opentui` 后，Air 仍用 Ink 显示模型名和审批模式。首次导入提示可用 Ctrl+C 取消，返回 130 且未创建 Air 数据目录。 |
+| 本地模拟问答 | 四次请求验证了 Shell 输出、无 rg 时的 JavaScript 搜索和语音工具注册。命令返回 `OK` 并保存一条会话，原设置未改变。 |
+
+测试在隔离网络中运行。未覆盖实体手机、系统剪贴板、云端登录或 OSS。
+
 ## `0.31.1-termux.1` · 2026-12-26
 
 在 QEMU 中使用 Android arm64 的 Termux Node.js 24.24.0、npm 12.2.3 和 Bash。测试包为 `qwen-code-termux-air-0.31.1-termux.1.tgz`，SHA-256 为 [`eb9c8bd8104197bbdfbfeedba9764ed9e7914059d9c95aac1bac610dfaf32015`](releases/v0.31.1-termux.1.sha256)。

@@ -12,7 +12,7 @@ import { disableUpstreamUpdates } from './index.mjs';
 
 const archive = process.env.QWEN_TARBALL
   ? resolve(process.env.QWEN_TARBALL)
-  : resolve(import.meta.dirname, '../../.cache/official/qwen-code-qwen-code-0.31.1.tgz');
+  : resolve(import.meta.dirname, '../../.cache/official/qwen-code-qwen-code-0.34.0.tgz');
 function fixture(t) {
   const cache = join(import.meta.dirname, '.cache');
   mkdirSync(cache, { recursive: true });
@@ -43,10 +43,13 @@ test('cached official package rejects stale update pointers and npm upgrades', {
 }, t => {
   const dir = fixture(t);
   assert.equal(createHash('sha512').update(readFileSync(archive)).digest('base64'),
-    '8pJ7lhaeu+T/1uMYBtdOqYoozdyFFnoicKNDKqcmq6X1UWhvuAmO/X0h0ZMVmOL34EHnMlmcbvfkii8IJJ9luw==');
+    'APGGt3T2iHlf9Tov/sfLG73NLInu4yagMzkVepmUxzC7jWhlMbylQSzqoJA/2JEla4J83lljR3x9UVvK5VBjLw==');
   execFileSync('tar', ['-xzf', archive, '-C', dir, '--strip-components=1',
     'package/cli.js', 'package/cli-entry.js', 'package/package.json', 'package/chunks']);
   const audit = disableUpstreamUpdates(dir);
+  const cli = readFileSync(join(dir, 'cli.js'), 'utf8');
+  assert.doesNotMatch(cli, /\.ensureProcessManagedNpmVersionLease\(/);
+  assert.match(cli, /const isRuntimeWorker=.*?await enableEntryCompileCache\(!isRuntimeWorker\)/);
   const home = join(dir, 'home');
   const qwen = join(home, '.qwen');
   const bootstrap = realpathSync(join(dir, 'cli-entry.js'));

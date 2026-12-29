@@ -11,9 +11,9 @@ import { patchBundle } from './patch.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const version = JSON.parse(readFileSync(join(root, 'package.json'))).version;
 const upstream = {
-  version: '0.31.1',
-  commit: 'e8b2ced961d3bcc49f4fcbc6960ad2d49ecabad7',
-  integrity: '8pJ7lhaeu+T/1uMYBtdOqYoozdyFFnoicKNDKqcmq6X1UWhvuAmO/X0h0ZMVmOL34EHnMlmcbvfkii8IJJ9luw==',
+  version: '0.34.0',
+  commit: 'ac7a7aeb3d9dde2ff0873951d12c327bd5a7d14d',
+  integrity: 'APGGt3T2iHlf9Tov/sfLG73NLInu4yagMzkVepmUxzC7jWhlMbylQSzqoJA/2JEla4J83lljR3x9UVvK5VBjLw==',
 };
 const cache = join(root, '.cache');
 const release = join(root, 'release');
@@ -41,7 +41,7 @@ if (pkg.name !== '@qwen-code/qwen-code' || pkg.version !== upstream.version ||
   Object.keys(pkg.dependencies ?? {}).length) throw new Error('Upstream changed, review dependencies');
 await vendorPty(dir);
 const audit = patchBundle(dir, pkg, version);
-for (const file of [...audit.modified, 'doctor.mjs', 'termux.mjs', 'import.mjs', 'update.mjs', 'chunks/tts.mjs']) {
+for (const file of [...audit.modified, 'doctor.mjs', 'termux.mjs', 'import.mjs', 'update.mjs', 'chunks/tts.mjs', 'chunks/air-backup.mjs']) {
   execFileSync(process.execPath, ['--check', join(dir, file)]);
 }
 const output = {
@@ -78,7 +78,7 @@ for (const f of ['cli-entry.js','cli.js','web-shell/index.html','web-shell/sw.js
     'generated-ui/app.html', 'mem0/main.js', 'execution-worker.js', 'vendor/tree-sitter/tree-sitter-bash.wasm',
     'vendor/node-pty-android-arm64/prebuilds/android-arm64/pty.node',
     'vendor/node-pty-android-arm64/LICENSE', 'vendor/node-pty-android-arm64/lib/index.js',
-    'LICENSE','NOTICE','chunks/tts.mjs','doctor.mjs','termux.mjs','import.mjs','update.mjs',...audit.modified]) {
+    'LICENSE','NOTICE','chunks/tts.mjs','chunks/air-backup.mjs','doctor.mjs','termux.mjs','import.mjs','update.mjs',...audit.modified]) {
   if (!names.has(f)) throw new Error('Missing from npm pack: ' + f);
 }
 if ([...names].some(f => f.startsWith('opentui-assets/'))) throw new Error('Unexpected desktop assets');

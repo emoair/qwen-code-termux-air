@@ -2,6 +2,20 @@
 
 [简体中文](arm-test.md) · [Porting and testing](porting.en.md) · [Releases](https://github.com/emoair/qwen-code-termux-air/releases)
 
+## `0.34.0-termux.1` · 2026-12-29
+
+QEMU ran Android arm64 Termux Node.js 24.24.0, npm 12.2.3 and Bash. The tested archive was `qwen-code-termux-air-0.34.0-termux.1.tgz` with SHA-256 [`d57997d87bba3923ebfb0bcdcbf78c08a8210aa0214f58f65e8adc5c126d202d`](releases/v0.34.0-termux.1.sha256).
+
+| Check | Observed result |
+| --- | --- |
+| Offline upgrade | Running `qwen-air update` from `0.31.1-termux.1` installed the expected version. The SHA-256 digests of both settings files, the Air test transcript and the original `qwen` command stayed unchanged. |
+| Local backup | Both tmpfs and ext4 reproduced the change in reported directory birth time on writes. With the fix, `backup init`, `create` and `restore` completed on both filesystems. The restored `QWEN.md` matched the Air file byte for byte. The legacy copy and separate OAuth credentials were excluded. Android restoration is non-atomic and requires a new directory. |
+| Native terminal and update policy | Diagnostics reported `mmmbuto-android-arm64`, `tty: true` and `autoUpdate: false`. Bash read `from-node` and resized from 27 rows by 82 columns to 37 by 103. Without a local archive, the updater exited with code 1 and printed offline installation instructions. |
+| Interactive startup | Even with `QWEN_TUI_RENDERER=opentui`, Air used Ink and displayed the model and approval mode. Ctrl+C at the import prompt exited with code 130 without creating the Air data directory. |
+| Local model simulation | Four requests verified shell output, JavaScript search without rg and speech tool registration. The CLI printed `OK`, saved a chat and left the original settings unchanged. |
+
+Tests ran in an isolated network namespace. Physical devices, the system clipboard, cloud sign-in and OSS were outside the test scope.
+
 ## `0.31.1-termux.1` · 2026-12-26
 
 QEMU ran Android arm64 Termux Node.js 24.24.0, npm 12.2.3 and Bash. The tested archive was `qwen-code-termux-air-0.31.1-termux.1.tgz` with SHA-256 [`eb9c8bd8104197bbdfbfeedba9764ed9e7914059d9c95aac1bac610dfaf32015`](releases/v0.31.1-termux.1.sha256).
